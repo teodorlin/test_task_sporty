@@ -2,10 +2,6 @@
 
 Hybrid manual and automated testing submission for the single-bet placement application.
 
-[![Publish Allure report](https://github.com/teodorlin/test_task_sporty/actions/workflows/allure-report.yml/badge.svg)](https://github.com/teodorlin/test_task_sporty/actions/workflows/allure-report.yml)
-[![Lint](https://github.com/teodorlin/test_task_sporty/actions/workflows/lint.yml/badge.svg)](https://github.com/teodorlin/test_task_sporty/actions/workflows/lint.yml)
-[View automated Allure report](https://teodorlin.github.io/test_task_sporty/)
-
 ## Assessment summary
 
 The assessment found 13 confirmed defects: three Critical, five High, and five Medium. The current build is not recommended for production until the Critical and High financial-consistency defects are resolved.
