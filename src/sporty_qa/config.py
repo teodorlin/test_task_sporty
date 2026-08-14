@@ -34,7 +34,7 @@ class Settings:
     timeout_seconds: float = 10.0
 
     @classmethod
-    def from_env(cls) -> "Settings":
+    def from_env(cls) -> Settings:
         user_id = os.getenv("QAE_USER_ID", "").strip()
         if not user_id:
             raise ConfigurationError(

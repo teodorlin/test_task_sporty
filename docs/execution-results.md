@@ -38,7 +38,9 @@ The two required automated tests were executed on August 14, 2026, using Python 
 - Suite result: **1 passed, 1 failed**. A non-zero suite exit is expected while the three product defects remain open.
 - Cleanup: The UI test reset state in a `finally` block. An independent balance read after the run confirmed the known EUR 120.00 persisted baseline.
 
-Sanitized output and test-to-defect traceability are recorded in `evidence/automation-results.md`.
+Sanitized output and test-to-defect traceability are recorded below and in the linked evidence.
+
+The [Allure report](https://teodorlin.github.io/test_task_sporty/) presents the two automated results with steps, status, defect links, and runtime attachments. The manual and exploratory outcomes remain in this document as the canonical execution record.
 
 ## Results
 
@@ -86,7 +88,7 @@ Sanitized output and test-to-defect traceability are recorded in `evidence/autom
 
 - `evidence/TP-01-pre-submit.png`
 - `evidence/TP-01-receipt.png`
-- `evidence/TP-01-api-response.md`
+- `evidence/api-responses.md#tp-01---successful-placement-response`
 
 ### TP-02 - Stake validation enforces required, format, precision, minimum, and maximum rules
 
@@ -113,7 +115,7 @@ Sanitized output and test-to-defect traceability are recorded in `evidence/autom
 
 #### Evidence
 
-- `evidence/TP-02-results.md`
+- `evidence/api-responses.md#tp-02---stake-validation`
 - `evidence/TP-02-ui-minimum.png`
 - `evidence/TP-02-ui-precision.png`
 - `evidence/TP-02-ui-maximum.png`
@@ -149,7 +151,7 @@ Sanitized output and test-to-defect traceability are recorded in `evidence/autom
 #### Evidence
 
 - `evidence/TP-03-ui-insufficient-balance.png`
-- `evidence/TP-03-api-results.md`
+- `evidence/api-responses.md#tp-03---insufficient-balance`
 
 ## Exploratory testing notes
 
@@ -177,12 +179,7 @@ Focused exploratory testing was completed after the three formal scenarios.
 
 - Error-modal Rebet, Close, top-right X, and repeated-submit behavior could not be observed reliably within the controlled-failure exploratory window. No defect conclusion was made.
 
-### Evidence
-
-- `evidence/exploratory-results.md`
-- `evidence/EXP-odds-invalid-range.png`
-- `evidence/EXP-odds-invalid-applied.png`
-- `evidence/EXP-receipt-after-close.png`
+Exact odds-boundary and invalid-range UI states are retained in `evidence/EXP-odds-invalid-range.png` and `evidence/EXP-odds-invalid-applied.png`. The protocol response codes are recorded in the Passed and Failed areas above.
 
 ## Defect summary
 
@@ -236,21 +233,19 @@ Full reproduction details and business impact are maintained in `bug-reports.md`
 
 ## Evidence index
 
-### Environment and defect evidence
+### API evidence
 
-- `evidence/BUG-001-api-response.md`
-- `evidence/BUG-002-reset-balance.md`
-- `evidence/automation-results.md`
+- `evidence/api-responses.md`
 
 ### TP-01
 
 - `evidence/TP-01-pre-submit.png`
 - `evidence/TP-01-receipt.png`
-- `evidence/TP-01-api-response.md`
+- `evidence/api-responses.md#tp-01---successful-placement-response`
 
 ### TP-02
 
-- `evidence/TP-02-results.md`
+- `evidence/api-responses.md#tp-02---stake-validation`
 - `evidence/TP-02-ui-minimum.png`
 - `evidence/TP-02-ui-precision.png`
 - `evidence/TP-02-ui-maximum.png`
@@ -258,11 +253,9 @@ Full reproduction details and business impact are maintained in `bug-reports.md`
 ### TP-03
 
 - `evidence/TP-03-ui-insufficient-balance.png`
-- `evidence/TP-03-api-results.md`
+- `evidence/api-responses.md#tp-03---insufficient-balance`
 
 ### Exploratory
 
-- `evidence/exploratory-results.md`
 - `evidence/EXP-odds-invalid-range.png`
 - `evidence/EXP-odds-invalid-applied.png`
-- `evidence/EXP-receipt-after-close.png`

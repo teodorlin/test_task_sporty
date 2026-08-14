@@ -44,9 +44,7 @@ class BettingApiClient:
     def reset_balance(self) -> requests.Response:
         return self._request("POST", "/api/reset-balance")
 
-    def _request(
-        self, method: str, path: str, **kwargs: Any
-    ) -> requests.Response:
+    def _request(self, method: str, path: str, **kwargs: Any) -> requests.Response:
         return self.session.request(
             method,
             f"{self.base_url}{path}",
@@ -57,7 +55,7 @@ class BettingApiClient:
     def close(self) -> None:
         self.session.close()
 
-    def __enter__(self) -> "BettingApiClient":
+    def __enter__(self) -> BettingApiClient:
         return self
 
     def __exit__(self, *_: object) -> None:

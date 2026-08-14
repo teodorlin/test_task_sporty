@@ -14,6 +14,8 @@ build/
 coverage/
 .coverage
 htmlcov/
+allure-results/
+allure-report/
 artifacts/screenshots/*.png
 !artifacts/screenshots/.gitkeep
 

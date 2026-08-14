@@ -1,309 +1,155 @@
 # Test Plan - Single Bet Placement
 
-## Objective
+## Objective and scope
 
-Validate the highest-risk behavior of the single-bet placement flow across the desktop UI and backend API.
+Validate the highest-risk behaviour of the desktop single-bet flow across the UI and API: match selection, bet-slip state, monetary validation, placement, receipt data, balances, recovery, and filtering.
 
-## Scope
+Live betting, accumulators, other sports, and mobile-specific UX are outside scope.
 
-### In scope
-
-- Upcoming football matches
-- Single-outcome selection
-- Bet slip behavior
-- Stake validation
-- Bet placement and receipt
-- Balance consistency
-- Error handling
-- Date and odds filters
-- Relevant API validation and protocol behavior
-
-### Out of scope
-
-- Live betting
-- Accumulators or multi-bets
-- Other sports
-- Mobile-specific UX
-
-## Test environment
+## Environment and test controls
 
 - Application: https://qae-assignment-tau.vercel.app/
-- Browser: Latest desktop Chrome
 - API documentation: https://qae-assignment-tau.vercel.app/api/docs
+- Browser: Latest desktop Chrome
 - Currency: EUR
-- Initial configured balance: EUR 125.50
-- Candidate user ID: supplied through local configuration
+- Specified reset balance: EUR 125.50
+- Candidate context: supplied at runtime and never stored in the repository
 
-## Assumptions and specification questions
+Every scenario uses a genuinely future match from the live API. Balance-changing scenarios begin with a reset, independently verify persisted state, and restore state afterward. Expected balances are calculated from the verified starting balance rather than trusting a mutation response.
 
-- The business-rule table, required UI message, and OpenAPI schema define the minimum valid stake as EUR 1.00. A separate validation row states EUR 1.01. Until clarified, EUR 1.00 is treated as the expected valid minimum and the contradiction is recorded as a specification question.
-- Test execution must use the candidate-specific user context.
-- Balance-affecting scenarios must begin from a known state and verify both the response and persisted balance.
+Unresolved requirements are recorded separately in [potential-issues.md](potential-issues.md). Until clarified, this plan treats EUR 1.00 as the valid minimum stake because it is supported by the business-rule table, required UI message, and API schema.
 
-## Prioritization approach
+## Prioritization
 
-Scenarios are prioritized by financial impact, transaction integrity, likelihood of customer harm, and importance to the core betting journey.
+Priority is based on financial impact, transaction integrity, likelihood of customer harm, and importance to the core betting journey.
 
-## Test scenarios
-
-### TP-01 - Successful single-bet placement preserves financial and receipt consistency
+## TP-01 - Successful placement preserves transaction consistency
 
 - **Priority:** Critical
-- **Type:** End-to-end happy path
-- **Risk rationale:** Bet placement is the core revenue journey. Incorrect selection details, payout, receipt, or balance could create direct financial loss and undermine customer trust.
+- **Type:** UI end-to-end happy path
+- **Risk:** Incorrect bet details, payout, or balance can cause direct financial loss.
+- **Data:** Future match, HOME selection, EUR 10.00 stake
 
-#### Preconditions
+### Steps
 
-- Candidate user context is valid.
-- Balance has been reset to EUR 125.50 and verified through `GET /api/balance`.
-- At least one genuinely upcoming match is available.
-- No selection or stake is active in the bet slip.
+1. Reset and independently record starting balance `B`.
+2. Record a future match's teams and HOME odds, then select HOME.
+3. Verify the bet slip contains exactly that match, selection, and odds.
+4. Enter EUR 10.00 and verify payout equals `10.00 × odds`, rounded to two decimals.
+5. Place the bet once and verify the placing state resolves to one success receipt.
+6. Compare receipt bet ID, timestamp, team order, selection, stake, odds, and payout with the pre-submit values.
+7. Close the receipt and verify the selection and stake are cleared.
+8. Verify header, bet-slip, and persisted API balances equal `B - 10.00`.
 
-#### Test data
+### Expected result
 
-- Match: a match with `kickoffDate` later than the execution date
-- Selection: HOME (`1`)
-- Stake: EUR 10.00
-- Expected payout: `10.00 x displayed home odds`, rounded to two decimal places
-- Expected remaining balance: EUR 115.50
+One bet is created. Preview, receipt, and API values agree; exactly EUR 10.00 is deducted everywhere; closing the receipt returns an empty bet slip.
 
-#### Steps
-
-1. Open the application with the candidate user ID in the query string.
-2. Record the header balance and bet-slip balance.
-3. Record the selected match's home team, away team, kickoff date, and home odds.
-4. Select the match's HOME (`1`) odds button.
-5. Verify the bet slip shows exactly that match, selection, and odds.
-6. Enter a stake of `10.00`.
-7. Verify the displayed potential payout equals `10.00 x odds`.
-8. Click **Place Bet** once.
-9. Verify the button enters the **Placing...** state and resolves to one final outcome.
-10. Verify a success receipt appears.
-11. Compare the receipt's bet ID, match order, selection, stake, odds, payout, and timestamp with the pre-submit values.
-12. Close the receipt.
-13. Verify the active selection and stake are cleared.
-14. Verify both displayed balances equal EUR 115.50.
-15. Call `GET /api/balance` and verify the persisted balance is EUR 115.50.
-
-#### Expected result
-
-- Only one placement occurs.
-- The potential payout is mathematically correct.
-- The receipt contains a non-empty bet ID and timestamp and preserves the home-versus-away order.
-- Receipt stake, odds, and payout match the values shown before submission.
-- Exactly EUR 10.00 is deducted from the initial balance in the header, bet slip, and API state.
-- Closing the receipt returns the user to the main flow without an active selection or stake.
-
-#### Cleanup
-
-- Reset the balance and verify that persisted state returns to EUR 125.50 before another financial scenario.
-
-### TP-02 - Stake validation enforces required, format, precision, minimum, and maximum rules
+## TP-02 - Stake validation enforces required and boundary rules
 
 - **Priority:** Critical
-- **Type:** Negative and boundary validation
-- **Risk rationale:** Weak monetary validation can permit invalid transactions, incorrect payouts, or inconsistent behavior between the UI and API.
+- **Type:** UI and API negative/boundary validation
+- **Risk:** Invalid monetary input can produce incorrect transactions or inconsistent cross-layer behaviour.
+- **Data:** blank, `abc`, `0.99`, `1.00`, `1.01`, `1.001`, `10.10`, `100.00`, `100.01`
 
-#### Preconditions
+### Steps
 
-- Candidate user context is valid.
-- Balance is EUR 125.50.
-- One valid upcoming match and outcome are selected.
+1. Select one valid future outcome and record the balance.
+2. Verify blank and `abc` cannot be submitted.
+3. Verify `0.99` is rejected with minimum-stake feedback.
+4. Verify `1.001` is rejected for excessive precision.
+5. Verify `100.01` is rejected with maximum-stake feedback.
+6. Verify `1.00`, `1.01`, `10.10`, and `100.00` are accepted and show correct payout previews.
+7. Repeat representative invalid cases against `POST /api/place-bet`.
+8. Verify semantic API failures return `422` with appropriate codes and no attempt changes balance.
 
-#### Test data
+### Expected result
 
-- Missing: blank value
-- Non-numeric: `abc`
-- Below minimum: `0.99`
-- Assumed valid minimum: `1.00`
-- Valid precision: `1.01`, `10.10`, `100.00`
-- Invalid precision: `1.001`
-- Above maximum: `100.01`
+Only valid values within EUR 1.00–100.00 and at most two decimal places are accepted. UI and API feedback agree, payouts are correct, and invalid attempts never mutate balance.
 
-The expected minimum follows the business-rule table, required UI message, and OpenAPI schema: EUR 1.00. The conflicting EUR 1.01 validation row remains a specification clarification.
-
-#### Steps
-
-1. Leave the stake blank and attempt to place the bet.
-2. Enter `abc` and observe whether the input rejects the characters or shows validation feedback.
-3. Enter `0.99` and attempt to place the bet.
-4. Enter `1.001` and attempt to place the bet.
-5. Enter `100.01` and attempt to place the bet.
-6. For each invalid value, verify no placement request succeeds and the balance remains unchanged.
-7. Enter `1.00` and verify it is accepted as the minimum valid stake.
-8. Enter `1.01`, `10.10`, and `100.00` individually and verify each is accepted with a correctly calculated payout.
-9. Repeat representative invalid cases directly against `POST /api/place-bet`.
-10. Verify semantic validation failures return HTTP `422` with an appropriate error code and message.
-
-#### Expected result
-
-- Blank stake cannot be submitted.
-- Non-numeric characters are not accepted as a valid stake.
-- `0.99` is rejected with the minimum-stake feedback.
-- `1.001` is rejected for invalid precision.
-- `100.01` is rejected with the maximum-stake feedback.
-- `1.00`, `1.01`, `10.10`, and `100.00` are accepted input boundaries and produce correct payout previews.
-- Invalid UI and API attempts do not change the balance.
-- The UI displays at least the specified copy where applicable: **Minimum stake is EUR 1.00** and **Maximum stake is EUR 100.00**, rendered with the euro symbol in the product.
-
-#### Cleanup
-
-- Remove the active selection and stake. Reset the balance if any valid boundary is submitted during execution.
-
-### TP-03 - Insufficient funds are rejected without changing balance
+## TP-03 - Insufficient funds are rejected without mutation
 
 - **Priority:** Critical
-- **Type:** Negative business-rule validation
-- **Risk rationale:** Accepting a stake above available funds exposes the operator to direct financial and regulatory risk. A failed attempt must not mutate money state.
+- **Type:** UI and API negative business rule
+- **Risk:** Accepting an over-balance stake creates direct financial and regulatory exposure.
+- **Data:** EUR 100.00 setup bet; stake EUR 0.01 above the resulting balance
 
-#### Preconditions
+### Steps
 
-- Candidate user context is valid.
-- Balance has been reset to EUR 125.50.
-- A valid upcoming match is available.
+1. Reset and independently record starting balance `B`.
+2. Place the EUR 100.00 setup bet and verify persisted balance `B - 100.00`.
+3. Enter a stake EUR 0.01 above that balance in the UI.
+4. Verify insufficient-balance feedback, disabled placement, and no success receipt.
+5. Verify displayed and persisted balances remain unchanged.
+6. Submit the equivalent request directly to `POST /api/place-bet`.
+7. Verify rejection and confirm persisted balance is still unchanged.
 
-#### Test data
+### Expected result
 
-- State-setup bet: EUR 100.00
-- Balance after setup: EUR 25.50
-- Insufficient stake: EUR 25.51
+UI and API reject the over-balance stake, create no transaction, and preserve every balance representation.
 
-#### Steps
-
-1. Place a valid EUR 100.00 setup bet and verify the persisted balance becomes EUR 25.50.
-2. Return to the main flow and select a valid upcoming match and outcome.
-3. Enter a stake of `25.51`.
-4. Attempt to place the bet.
-5. Verify the UI shows **Insufficient balance** and does not show a success receipt.
-6. Verify the header and bet-slip balances remain EUR 25.50.
-7. Call `GET /api/balance` and verify the persisted balance remains EUR 25.50.
-8. Submit an equivalent over-balance request directly to `POST /api/place-bet`.
-9. Verify the API rejects it and does not mutate the persisted balance.
-
-#### Expected result
-
-- The UI and API both reject a stake that exceeds the current balance even when it is below the per-bet maximum.
-- The UI displays **Insufficient balance**.
-- No receipt or successful transaction is created.
-- All balance representations remain EUR 25.50 after each rejected attempt.
-
-#### Cleanup
-
-- Reset the balance and verify both the reset response and a subsequent `GET /api/balance` report EUR 125.50.
-
-### TP-04 - A new odds selection replaces the previous selection and removal controls clear state
+## TP-04 - Selection replacement and removal clear state
 
 - **Priority:** High
-- **Type:** State-management and interaction
-- **Risk rationale:** Stale or multiple selections can cause a customer to place a bet on the wrong outcome or violate the single-bet product constraint.
+- **Type:** UI state management
+- **Risk:** Stale or multiple selections can place a bet on the wrong outcome.
+- **Data:** Two future matches and multiple outcomes
 
-#### Preconditions
+### Steps
 
-- Candidate user context is valid.
-- At least two upcoming matches are available.
-- No active bet-slip selection exists.
+1. Select HOME on the first match and verify one bet-slip selection.
+2. Select DRAW on another match and verify it replaces the first selection.
+3. Enter a valid stake, then select AWAY on the first match.
+4. Verify match, outcome, odds, and payout all refresh without stale data.
+5. Use the per-selection remove control and verify all slip values clear.
+6. Repopulate the slip, use **Remove All**, and verify state clears without balance mutation.
 
-#### Steps
+### Expected result
 
-1. Select HOME (`1`) on the first match.
-2. Verify the bet slip shows one selection with the first match's details and odds.
-3. Select DRAW (`X`) on a different match.
-4. Verify the second selection replaces the first and the bet slip still contains exactly one selection.
-5. Enter a valid stake and record the payout preview.
-6. Select AWAY (`2`) on the first match.
-7. Verify the match, selection, odds, and payout update consistently without retaining stale data.
-8. Click the per-selection remove (`x`) control.
-9. Verify selection, stake, and payout are cleared.
-10. Create another selection and enter a stake.
-11. Click **Remove All**.
-12. Verify the complete bet-slip state is cleared and no balance change occurs.
+The slip never contains more than one selection. Replacement recalculates all dependent values, and both removal controls clear the slip without changing balance.
 
-#### Expected result
-
-- The bet slip never contains more than one active selection.
-- Each replacement uses the correct match, outcome, and odds.
-- Payout is recalculated when the selected odds change.
-- Both removal methods clear selection and stake without affecting balance.
-
-### TP-05 - Placement failure resolves safely and retry/close actions follow defined behavior
+## TP-05 - Placement failure and retry resolve safely
 
 - **Priority:** High
-- **Type:** Resilience and concurrency
-- **Risk rationale:** Ambiguous or repeated submissions can create duplicate bets, while incorrect recovery controls can leave users uncertain about whether money was committed.
+- **Type:** UI resilience and concurrency
+- **Risk:** Ambiguous or repeated submission can create duplicate bets or deductions.
+- **Data:** Valid future selection and stake; controlled placement failure
 
-#### Preconditions
+### Steps
 
-- Candidate user context is valid.
-- A valid upcoming selection and stake are present.
-- Browser network interception or an equivalent controlled failure mechanism is available.
+1. Intercept the next placement request with a controlled server failure.
+2. Place once and verify the placing state resolves to the specified error modal.
+3. Restore the network, choose **Rebet**, and verify exactly one retry uses the retained details.
+4. Repeat the failure and verify **Close** clears the selection and stake.
+5. Repeat and verify the top-right `X` behaves like **Close**.
+6. Attempt a duplicate submission while another placement is in progress.
+7. Verify the API returns `409` and produces only one final transaction outcome.
 
-#### Steps
+### Expected result
 
-1. Intercept the next `POST /api/place-bet` call and return a controlled server failure.
-2. Click **Place Bet** once.
-3. Verify **Placing...** appears and resolves to an error modal titled **Something went wrong**.
-4. Verify the modal body explains that processing failed and suggests retrying.
-5. Restore normal network behavior and click **Rebet**.
-6. Verify the modal closes and placement is retried once using the retained selection and stake.
-7. Repeat the controlled failure, then click **Close**.
-8. Verify the modal closes and clears the selection and stake.
-9. Repeat the controlled failure, then use the top-right `X`.
-10. Verify `X` behaves exactly like **Close**.
-11. During a separate placement, attempt a duplicate concurrent submission for the same user.
-12. Verify the API protects the in-progress transaction with HTTP `409` and only one final outcome is produced.
+Every attempt ends in one unambiguous state. Rebet retries once, close controls clear state, and concurrent submission cannot create duplicate bets or deductions.
 
-#### Expected result
-
-- Every placement leaves the UI in exactly one final success or failure state.
-- Rebet retries once and retains the intended bet details until the retry resolves.
-- Close and top-right `X` both clear selection and stake.
-- Duplicate interaction does not create duplicate successful bets or duplicate balance deductions.
-
-#### Cleanup
-
-- Restore normal network behavior and reset the balance if a retry succeeds.
-
-### TP-06 - Date and odds filters apply inclusive boundaries and reject invalid ranges
+## TP-06 - Date and odds filters enforce valid inclusive ranges
 
 - **Priority:** Medium
-- **Type:** Functional, boundary, and validation
-- **Risk rationale:** Incorrect filtering makes eligible events difficult to find and can display events outside a customer's stated criteria, although it does not directly execute a transaction.
+- **Type:** UI functional and boundary validation
+- **Risk:** Incorrect filtering hides eligible events or shows misleading results.
+- **Data:** Live dates and odds derived from `GET /api/matches`
 
-#### Preconditions
+### Steps
 
-- Candidate user context is valid.
-- The unfiltered match response contains events across multiple dates and odds values.
-- Expected results are derived from the current `GET /api/matches` response before filtering.
+1. Record representative dates, odds, and the unfiltered result set.
+2. Apply a single-date filter and verify every result matches that date.
+3. Apply a date range and verify both boundaries are included.
+4. Apply an odds range equal to known odds and verify inclusive boundaries.
+5. Apply a valid filter with no matches and verify a clear empty state.
+6. Verify reversed date and odds ranges are rejected with feedback.
+7. Clear filters and verify the original results return without changing bet or balance state.
 
-#### Steps
+### Expected result
 
-1. Record the unfiltered match count and representative date and odds values.
-2. Apply a single-day date filter for a date present in the data.
-3. Verify every displayed match has exactly that kickoff date.
-4. Apply a date range whose start and end dates both contain matches.
-5. Verify both boundary dates are included and no result falls outside the range.
-6. Apply an odds range whose minimum and maximum exactly equal known displayed odds.
-7. Verify results on both odds boundaries are included and out-of-range results are excluded.
-8. Apply filters that legitimately return no matches and verify a clear empty state.
-9. Enter an invalid date range where the start is after the end.
-10. Enter an invalid odds range where the minimum is greater than the maximum.
-11. Verify each invalid range is rejected with clear feedback and does not silently apply misleading results.
-12. Clear all filters and verify the original match collection returns.
+Valid filters return only matching events with inclusive boundaries. Invalid ranges are rejected, empty results are clear, and clearing restores the original list.
 
-#### Expected result
+## Execution order
 
-- Single-day and range filters return only matching events.
-- Date and odds range boundaries are inclusive.
-- Empty valid searches produce a clear empty state.
-- Invalid ranges are rejected with understandable feedback.
-- Clearing filters restores the unfiltered list and does not change selection or balance state.
-
-## Formal execution order
-
-The three highest-priority scenarios will be executed in this order:
-
-1. TP-01 - Successful single-bet placement
-2. TP-02 - Stake validation boundaries
-3. TP-03 - Insufficient balance protection
-
-Each scenario begins from a verified state. Cleanup is performed and confirmed before proceeding to the next scenario.
+Execute the three Critical scenarios first: TP-01, TP-02, then TP-03. Run TP-04 and TP-05 next because they protect selection and transaction recovery. Run TP-06 last. See [execution-results.md](execution-results.md) for completed, exploratory, and inconclusive outcomes.

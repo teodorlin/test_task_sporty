@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from pathlib import Path
-from typing import Iterator
 
+import allure
 import pytest
 from selenium import webdriver
 from selenium.webdriver.chrome.options import Options
@@ -13,7 +14,6 @@ from selenium.webdriver.remote.webdriver import WebDriver
 from sporty_qa.api import BettingApiClient
 from sporty_qa.config import ConfigurationError, Settings
 from sporty_qa.pages import BettingPage
-
 
 ARTIFACT_DIR = Path("artifacts/screenshots")
 
@@ -72,9 +72,16 @@ def pytest_runtest_makereport(item: pytest.Item, call: pytest.CallInfo[None]):
     if browser is None:
         return
 
+    screenshot = browser.get_screenshot_as_png()
+    allure.attach(
+        screenshot,
+        name="Browser state at failure",
+        attachment_type=allure.attachment_type.PNG,
+    )
+
     ARTIFACT_DIR.mkdir(parents=True, exist_ok=True)
     safe_node_id = "".join(
         character if character.isalnum() or character in "-_" else "_"
         for character in item.nodeid
     )
-    browser.save_screenshot(str(ARTIFACT_DIR / f"{safe_node_id}.png"))
+    (ARTIFACT_DIR / f"{safe_node_id}.png").write_bytes(screenshot)

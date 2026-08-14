@@ -2,162 +2,121 @@
 
 Hybrid manual and automated testing submission for the single-bet placement application.
 
-The assessment found 13 confirmed defects, including three Critical issues affecting payout, displayed balance, and server-side insufficient-funds protection. The current build is not recommended for production release until the Critical and High financial-consistency defects are resolved.
+[![Publish Allure report](https://github.com/teodorlin/test_task_sporty/actions/workflows/allure-report.yml/badge.svg)](https://github.com/teodorlin/test_task_sporty/actions/workflows/allure-report.yml)
+[![Lint](https://github.com/teodorlin/test_task_sporty/actions/workflows/lint.yml/badge.svg)](https://github.com/teodorlin/test_task_sporty/actions/workflows/lint.yml)
+[View automated Allure report](https://teodorlin.github.io/test_task_sporty/)
 
-## Submission deliverables
+## Assessment summary
 
-- [Prioritized test plan](docs/test-plan.md) — six risk-based scenarios covering the core journey, validation, insufficient funds, selection management, failure recovery, and filtering.
-- [Execution results](docs/execution-results.md) — formal, exploratory, and automated results with coverage boundaries and release conclusion.
-- [Bug reports](docs/bug-reports.md) — 13 separately documented defects with severity, reproduction, expected/actual behavior, impact, and evidence.
-- [Automation framework](src/sporty_qa) — Python, Selenium WebDriver, pytest, and Requests.
-- [Two automated tests](tests) — one critical UI E2E journey and one API business-rule test.
-- [Strategy and recommendations](docs/strategy-and-recommendations.md) — automation rationale, scaling plan, release priorities, testability recommendations, and specification questions.
-- [Evidence index](docs/evidence/README.md) — sanitized API records, execution notes, and screenshots.
-
-## Result summary
+The assessment found 13 confirmed defects: three Critical, five High, and five Medium. The current build is not recommended for production until the Critical and High financial-consistency defects are resolved.
 
 - Formal manual scenarios: **1 passed, 2 failed**
 - Automated tests: **1 passed, 1 failed**
-- Confirmed defects: **13 — 3 Critical, 5 High, 5 Medium**
 - Final persisted balance after cleanup: **EUR 120.00**
 
-The automated UI failure is an intentional release signal. It currently reproduces BUG-003, BUG-004, and BUG-006; the test expectations have not been changed to accept defective behavior.
+The automated UI failure intentionally exposes BUG-003, BUG-004, and BUG-006. Its expectations have not been weakened to accept defective behaviour.
+
+## Deliverables
+
+- [Prioritized test plan](docs/test-plan.md) — six risk-based scenarios.
+- [Execution results](docs/execution-results.md) — manual, exploratory, and automated outcomes.
+- [Bug reports](docs/bug-reports.md) — separate reports with severity, reproduction, impact, and evidence.
+- [Potential issues](docs/potential-issues.md) — unresolved specification questions kept separate from defects.
+- [Two automated tests](tests) — one UI E2E journey and one API business-rule test.
+- [Strategy and recommendations](docs/strategy-and-recommendations.md) — coverage rationale, scaling, release priorities, and testability.
+- [Evidence index](docs/execution-results.md#evidence-index) — sanitized API records and screenshots.
 
 ## Technology
 
-- Python 3.10 or later
-- pytest 9.1.1
-- Requests 2.34.2
-- Selenium 4.47.0
-- Latest desktop Google Chrome
-
-Selenium Manager resolves the compatible ChromeDriver when the browser fixture starts. The first UI run may therefore require network access.
+uv, Python 3.10+, pytest, Selenium WebDriver, Requests, Allure, Ruff, and Google Chrome. Selenium Manager resolves the compatible ChromeDriver on the first UI run.
 
 ## Setup
 
-Clone the repository and create an isolated environment.
-
-### Windows PowerShell
-
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+# Windows PowerShell
+winget install --id=astral-sh.uv -e
+uv sync --locked
 ```
-
-If the Python launcher is unavailable, replace `py -3` with the path to a Python 3.10+ executable.
-
-### macOS or Linux
 
 ```bash
-python3 -m venv .venv
-./.venv/bin/python -m pip install -r requirements.txt
+# macOS or Linux
+curl -LsSf https://astral.sh/uv/install.sh | sh
+uv sync --locked
 ```
+
+uv installs the pinned Python version and creates the project environment automatically. Activation is not required; use `uv run` for project commands.
+After the first Windows installation, reopen PowerShell if `uv` is not immediately found on `PATH`.
 
 ## Runtime configuration
 
-The assigned candidate user ID is a runtime value and must not be committed. The application URL and API header are constructed from the same value.
-
-Supported environment variables:
-
-- `QAE_USER_ID` — required assigned user ID.
-- `QAE_BASE_URL` — optional; defaults to `https://qae-assignment-tau.vercel.app`.
-- `QAE_HEADLESS` — optional boolean; defaults to `true`.
-- `QAE_TIMEOUT_SECONDS` — optional positive number; defaults to `10`.
-
-[.env.example](.env.example) documents the variables, but the framework reads process environment variables directly.
-
-### Windows PowerShell
+The assigned candidate ID is a required runtime secret and must not be committed.
 
 ```powershell
+# Windows PowerShell
 $env:QAE_USER_ID='<assigned-candidate-id>'
 $env:QAE_HEADLESS='true'
 ```
 
-### macOS or Linux
-
 ```bash
+# macOS or Linux
 export QAE_USER_ID='<assigned-candidate-id>'
 export QAE_HEADLESS='true'
 ```
 
-Set `QAE_HEADLESS=false` to watch the Chrome UI test execute locally.
+Optional variables are documented in [.env.example](.env.example):
 
-## Running the tests
+- `QAE_BASE_URL` — application base URL.
+- `QAE_HEADLESS` — use `false` to watch the UI test.
+- `QAE_TIMEOUT_SECONDS` — positive request and browser timeout.
 
-### Windows PowerShell
+## Run tests
 
 ```powershell
-# Complete two-test suite
-.\.venv\Scripts\python.exe -m pytest -vv
-
-# API test only
-.\.venv\Scripts\python.exe -m pytest -m api -vv
-
-# UI E2E test only
-.\.venv\Scripts\python.exe -m pytest -m ui -vv
+uv run pytest -vv
+uv run pytest -m api -vv
+uv run pytest -m ui -vv
 ```
 
-### macOS or Linux
+A failed UI test saves a local screenshot under `artifacts/screenshots/`. Generated screenshots are ignored by Git.
 
-```bash
-# Complete two-test suite
-./.venv/bin/python -m pytest -vv
+## Lint and format
 
-# API test only
-./.venv/bin/python -m pytest -m api -vv
-
-# UI E2E test only
-./.venv/bin/python -m pytest -m ui -vv
+```powershell
+uv run ruff check .
+uv run ruff format --check .
 ```
 
-With the assessed build, the expected suite result is one pass and one failure:
+Apply safe fixes locally with:
 
-- API minimum-stake validation: passes.
-- UI transaction-consistency journey: fails on open product defects.
+```powershell
+uv run ruff check . --fix
+uv run ruff format .
+```
 
-A failed UI test automatically saves a screenshot under `artifacts/screenshots/`. Generated screenshots are ignored by Git; reviewed submission evidence is maintained under `docs/evidence/`.
+## Generate Allure report
+
+After setting the runtime variables:
+
+```powershell
+uv run pytest -vv --alluredir=allure-results
+allure.cmd generate allure-results --clean --output allure-report
+allure.cmd open allure-report
+```
+
+The Allure CLI requires Java. Generated `allure-results/` and `allure-report/` directories are ignored by Git.
+
+The GitHub workflow requires `QAE_USER_ID` as an encrypted Actions secret. It publishes the report before propagating the pytest result, so failure evidence remains available while confirmed product failures still produce a visible failing workflow.
 
 ## Repository structure
 
 ```text
-.
-|-- docs/
-|   |-- evidence/                    # Sanitized execution evidence
-|   |-- bug-reports.md               # Separate defect reports
-|   |-- execution-results.md         # Manual, exploratory, automation results
-|   |-- strategy-and-recommendations.md
-|   `-- test-plan.md                  # Six prioritized scenarios
-|-- src/sporty_qa/
-|   |-- api/client.py                # Requests-based API client
-|   |-- pages/betting_page.py        # Selenium page object
-|   `-- config.py                    # Environment-only configuration
-|-- tests/
-|   |-- api/test_stake_validation.py
-|   |-- ui/test_successful_bet.py
-|   `-- conftest.py                  # Fixtures and failure screenshots
-|-- .env.example
-|-- pytest.ini
-`-- requirements.txt
+docs/                    Required manual deliverables and evidence
+src/sporty_qa/           API client, configuration, and page object
+tests/api/               API automation
+tests/ui/                Selenium UI automation
+.github/workflows/       Lint and Allure publication workflows
+pyproject.toml           Ruff and pytest configuration
+uv.lock                  Cross-platform dependency lockfile
 ```
 
-## Framework design decisions
-
-- The API client returns raw `requests.Response` objects so tests retain control of status, schema, and negative-response assertions.
-- The page object exposes customer actions and observations while keeping selectors out of test logic.
-- Stable application element IDs are preferred over styling classes and positional selectors.
-- Tests select a future event from live API data, avoiding a hard-coded match that becomes stale.
-- Monetary expectations use `Decimal` with explicit two-decimal rounding.
-- Balance-changing UI execution resets state in a `finally` block and verifies persisted state independently.
-- The candidate ID and generated runtime artifacts remain outside version control.
-
-## Known environment constraint
-
-`POST /api/reset-balance` reports EUR 125.50, while an immediate `GET /api/balance` returns EUR 120.00. This is tracked as BUG-002. Automation therefore reads the persisted balance after setup instead of trusting the reset response, without changing the product expectation documented in the test plan.
-
-## Suggested review order
-
-1. Read the [execution conclusion](docs/execution-results.md#execution-conclusion).
-2. Review the [Critical and High defects](docs/bug-reports.md).
-3. Inspect the [two automated tests](tests).
-4. Review the [strategy and recommendations](docs/strategy-and-recommendations.md).
-5. Use the [evidence index](docs/evidence/README.md) for supporting records.
+The API client returns raw responses so tests own their assertions. Tests select live future events instead of hard-coded matches, calculate money with `Decimal`, restore balance after mutation, and keep the candidate ID outside version control.

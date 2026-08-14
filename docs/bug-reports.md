@@ -1,6 +1,6 @@
 # Bug Reports - Single Bet Placement
 
-Confirmed product defects are maintained separately from scenario execution results. Specification questions are not classified as defects until observable application behavior contradicts an agreed expectation.
+Confirmed product defects are maintained separately from scenario execution results. Unresolved expectations remain in [potential-issues.md](potential-issues.md) until observable behaviour contradicts an agreed requirement.
 
 ## BUG-001 - Match API returns events whose kickoff dates are already in the past
 
@@ -36,7 +36,7 @@ Customers may be offered bets on events that have already occurred, creating tra
 ### Evidence
 
 - Read-only API observation captured on August 14, 2026.
-- Representative response values are recorded in `evidence/BUG-001-api-response.md`.
+- Representative response values are recorded in `evidence/api-responses.md#bug-001---past-event-returned`.
 
 ## BUG-002 - Reset-balance response does not match the persisted balance
 
@@ -71,7 +71,7 @@ The service reports a successful financial-state reset that did not occur as sta
 ### Evidence
 
 - API responses captured on August 14, 2026.
-- Sanitized request context and both response bodies are recorded in `evidence/BUG-002-reset-balance.md`.
+- Both sanitized response bodies are recorded in `evidence/api-responses.md#bug-002---reset-response-differs-from-persisted-balance`.
 
 ## BUG-003 - Success receipt displays an incorrect potential payout
 
@@ -104,7 +104,7 @@ The customer receives a materially incorrect financial confirmation and may expe
 
 - `evidence/TP-01-pre-submit.png`
 - `evidence/TP-01-receipt.png`
-- `evidence/TP-01-api-response.md`
+- `evidence/api-responses.md#tp-01---successful-placement-response`
 
 ## BUG-004 - Success receipt reverses the home and away teams
 
@@ -163,7 +163,7 @@ Conflicting currency data can cause integrations to interpret monetary values in
 
 ### Evidence
 
-- Sanitized response body in `evidence/TP-01-api-response.md`.
+- Sanitized response body in `evidence/api-responses.md#tp-01---successful-placement-response`.
 
 ## BUG-006 - Displayed balances remain stale after successful bet placement
 
@@ -194,7 +194,7 @@ Customers may believe more funds are available than actually remain and could ma
 ### Evidence
 
 - `evidence/TP-01-receipt.png`
-- `evidence/TP-01-api-response.md`
+- `evidence/api-responses.md#tp-01---successful-placement-response`
 
 ## BUG-007 - Active bet slip does not display the available balance
 
@@ -258,7 +258,7 @@ The backend permits customers to wager funds they do not have, creating direct f
 
 ### Evidence
 
-- `evidence/TP-03-api-results.md`
+- `evidence/api-responses.md#tp-03---insufficient-balance`
 
 ## BUG-009 - API payout is inconsistent with the UI preview for a fractional-cent result
 
@@ -288,7 +288,7 @@ Different product layers communicate different financial outcomes for the same s
 ### Evidence
 
 - `evidence/TP-03-ui-insufficient-balance.png`
-- `evidence/TP-03-api-results.md`
+- `evidence/api-responses.md#tp-03---insufficient-balance`
 
 ## BUG-010 - Odds filter excludes values exactly equal to inclusive boundaries
 
@@ -319,7 +319,7 @@ Customers cannot reliably filter for odds located exactly on the selected bounda
 
 ### Evidence
 
-- `evidence/exploratory-results.md`
+- `execution-results.md#exploratory-testing-notes`
 
 ## BUG-011 - Odds filter accepts an invalid range without feedback
 
@@ -379,7 +379,7 @@ A client input error is misclassified as a server failure, creating misleading m
 
 ### Evidence
 
-- `evidence/exploratory-results.md`
+- `execution-results.md#exploratory-testing-notes`
 
 ## BUG-013 - GET on the place-bet endpoint returns success instead of method not allowed
 
@@ -407,4 +407,4 @@ The endpoint violates its documented protocol contract and can cause clients, mo
 
 ### Evidence
 
-- `evidence/exploratory-results.md`
+- `execution-results.md#exploratory-testing-notes`

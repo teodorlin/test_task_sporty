@@ -1,0 +1,123 @@
+name: Test and publish Allure report
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test-and-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up uv and Python
+        uses: astral-sh/setup-uv@v9
+        with:
+          version: "0.12.4"
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Set up Java for Allure
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sync locked dependencies
+        run: uv sync --locked
+
+      - name: Install Allure command line
+        run: npm install --global allure-commandline@2.43.0
+
+      - name: Verify test configuration
+        env:
+          QAE_USER_ID: ${{ secrets.QAE_USER_ID }}
+        run: |
+          if [ -z "$QAE_USER_ID" ]; then
+            echo "::error::QAE_USER_ID must be configured as a repository secret."
+            exit 1
+          fi
+
+      - name: Run automated tests and collect Allure results
+        id: tests
+        continue-on-error: true
+        env:
+          QAE_USER_ID: ${{ secrets.QAE_USER_ID }}
+          QAE_HEADLESS: "true"
+          QAE_TIMEOUT_SECONDS: "20"
+        run: uv run --locked pytest -vv --alluredir=allure-results
+
+      - name: Add workflow metadata
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          Path("allure-results/executor.json").write_text(
+              json.dumps(
+                  {
+                      "name": "GitHub Actions",
+                      "type": "github",
+                      "url": f"https://github.com/{os.environ['GITHUB_REPOSITORY']}/actions",
+                      "buildName": f"Allure report #{os.environ['GITHUB_RUN_NUMBER']}",
+                      "buildUrl": (
+                          f"https://github.com/{os.environ['GITHUB_REPOSITORY']}"
+                          f"/actions/runs/{os.environ['GITHUB_RUN_ID']}"
+                      ),
+                      "reportUrl": "https://teodorlin.github.io/test_task_sporty/",
+                  },
+                  indent=2,
+              ),
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Generate static Allure report
+        run: allure generate allure-results --clean --output allure-report
+
+      - name: Upload raw Allure results
+        uses: actions/upload-artifact@v4
+        with:
+          name: allure-results
+          path: allure-results
+          retention-days: 30
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload GitHub Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: allure-report
+
+      - name: Deploy GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Propagate automated test result
+        if: steps.tests.outcome == 'failure'
+        run: |
+          echo "::error::Automated tests failed. Review the published Allure report."
+          exit 1

@@ -118,7 +118,7 @@ Add UI tests only for distinct customer risks, such as insufficient-balance mess
 - Run the critical Chrome UI journey on every pull request once the known defects are fixed.
 - Run the broader UI regression on a schedule and before release.
 - Keep failed screenshots as CI artifacts, not committed repository output.
-- Publish JUnit XML so failures and trends are visible in the CI system.
+- Publish the automated Allure report to GitHub Pages, and retain raw result files as CI artifacts. Keep manual execution in version-controlled Markdown for direct review.
 - Use test markers to separate `api`, `ui`, and `e2e` stages.
 - Do not retry assertion failures automatically. Retry only clearly classified infrastructure failures, and preserve the original attempt.
 
@@ -153,11 +153,4 @@ A corrected build should meet all of the following before release:
 
 ## Specification clarifications
 
-These questions should be resolved with product and engineering rather than inferred from implementation behavior:
-
-- Confirm whether the minimum valid stake is EUR 1.00 or EUR 1.01. The business-rule table, required UI message, and OpenAPI schema support EUR 1.00, while one validation row states EUR 1.01. This submission uses EUR 1.00.
-- Define the timezone and boundary for classifying an event as past, today, or upcoming.
-- Define the authoritative payout rounding mode and when rounding occurs.
-- Confirm whether `GET /api/matches` should return only upcoming matches or whether the UI is responsible for excluding past events.
-- Define the source of truth and exact initial balance for reset operations.
-- Define retry and idempotency behavior for Rebet and repeated Place Bet actions after network or server failures.
+Unresolved requirements and the current testing decisions are maintained separately in [potential-issues.md](potential-issues.md) so they are not confused with confirmed product defects.
